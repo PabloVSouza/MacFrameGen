@@ -37,6 +37,14 @@ final class Presenter: NSObject, NSWindowDelegate {
     private let commandQueue: MTLCommandQueue
     private let blitPSO: MTLComputePipelineState
     private var textureCache: CVMetalTextureCache?
+    /// Direct output to OBS (Syphon); nil when off or unavailable.
+    private(set) var syphon: SyphonOutput?
+
+    /// Starts the Syphon output. Returns false if it could not start (or this build has no Syphon).
+    func startSyphon() -> Bool {
+        if syphon == nil { syphon = SyphonOutput(device: device) }
+        return syphon != nil
+    }
 
     init(mode: Mode, frame: NSRect, title: String) {
         self.mode = mode
@@ -137,6 +145,8 @@ final class Presenter: NSObject, NSWindowDelegate {
         window.orderOut(nil)
         lock.withLock { queue.removeAll() }
         onScreen = nil
+        // Stopped but kept: the capture queue may still be in enqueue, which reads `syphon`.
+        syphon?.stop()
     }
 
     /// Text for the corner readout; nil hides it.
@@ -173,6 +183,7 @@ final class Presenter: NSObject, NSWindowDelegate {
             // Safety valve: never hold more than ~half a second of frames.
             if queue.count > 60 { queue.removeFirst(queue.count - 60) }
         }
+        syphon?.enqueue(batch.map { ($0.0, $0.1) })
     }
 
     /// Frames actually put on screen since the last call.

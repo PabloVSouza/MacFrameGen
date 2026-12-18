@@ -33,6 +33,10 @@ jobs:
           sw_vers
           xcrun swift --version
           xcrun --show-sdk-version
+      - name: Syphon (for the OBS output)
+        run: |
+          xcrun -f metal >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+          ./scripts/fetch-syphon.sh
       - name: Build app
         run: ./build.sh
       - name: Self-tests

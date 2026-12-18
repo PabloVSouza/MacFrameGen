@@ -23,6 +23,10 @@ struct FrameGenStats {
     var renderResolution = ""   // estimated game render size, e.g. "1536×864", or "no upscale trace"
     var refreshes = 0        // display-link callbacks per second
     var generated = 0        // interpolations completed per second
+    var syphonFPS = 0.0      // frames sent to OBS through Syphon
+    var syphonClients = false
+    var syphonLate = 0       // Syphon frames sent > 4 ms after their time
+    var syphonOutOfOrder = 0 // generated frames that came too late and were dropped
     var lastError: String?
 }
 
@@ -254,6 +258,11 @@ final class FrameGenEngine {
         stats.refreshes = presenter.takeTickCount()
         (stats.missedRefreshes, stats.drawableWaitMs) = presenter.takePacingStats()
         stats.latencyMs = presenter.takeAverageLatency() * 1000
+        if let syphon = presenter.syphon {
+            stats.syphonFPS = Double(syphon.takePublishedCount()) / elapsed
+            stats.syphonClients = syphon.hasClients
+            (stats.syphonLate, stats.syphonOutOfOrder) = syphon.takeTimingStats()
+        }
         stats.renderResolution = detectQueue.sync {
             if detector.accumulatedFrames >= 20 {
                 let e = detector.estimateAccumulated()
