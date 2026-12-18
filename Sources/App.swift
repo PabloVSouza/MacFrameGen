@@ -136,10 +136,20 @@ final class AppModel: ObservableObject {
         cards = CaptureCardSource.videoDevices()
         audioInputs = CaptureCardSource.audioDevices()
         if !cards.contains(where: { $0.uniqueID == cardID }) {
-            let card = cards.first { $0.localizedName.localizedCaseInsensitiveContains("capture") } ?? cards.first
+            // The card chosen last time first (a virtual camera such as OBS's was picked otherwise).
+            let saved = UserDefaults.standard.string(forKey: "cardID")
+            let card = cards.first { $0.uniqueID == saved }
+                ?? cards.first { $0.localizedName.localizedCaseInsensitiveContains("capture") } ?? cards.first
             cardID = card?.uniqueID ?? ""
             audioID = card.flatMap(CaptureCardSource.matchingAudio(for:))?.uniqueID ?? ""
         }
+    }
+
+    /// A card picked in the menu: remembered for the next launch. (Not in cardChanged, which also runs
+    /// when refreshDevices falls back to another device while the chosen card is unplugged.)
+    func selectCard(_ id: String) {
+        cardID = id
+        if !id.isEmpty { UserDefaults.standard.set(id, forKey: "cardID") }
     }
 
     func cardChanged() {
@@ -306,7 +316,7 @@ struct ContentView: View {
     private var cardSection: some View {
         Form {
             HStack {
-                Picker("Device", selection: $model.cardID) {
+                Picker("Device", selection: Binding(get: { model.cardID }, set: { model.selectCard($0) })) {
                     if model.cards.isEmpty { Text("No capture devices").tag("") }
                     ForEach(model.cards, id: \.uniqueID) { Text($0.localizedName).tag($0.uniqueID) }
                 }
