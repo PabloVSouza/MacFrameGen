@@ -228,6 +228,7 @@ final class ScreenSource: NSObject, FrameSource, SCStreamOutput, SCStreamDelegat
         config.height = height
         config.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
         config.colorMatrix = CGDisplayStream.yCbCrMatrix_ITU_R_709_2
+        config.colorSpaceName = CGColorSpace.sRGB   // the output window is tagged sRGB (Presenter)
         config.minimumFrameInterval = CMTime(value: 1, timescale: 120)
         config.queueDepth = 8
         config.showsCursor = false
