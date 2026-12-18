@@ -92,6 +92,10 @@ final class AppModel: ObservableObject {
     @Published var interpolationEnabled = true { didSet { engine.interpolationEnabled = interpolationEnabled } }
     @Published var dropRepeats = true { didSet { engine.dropRepeats = dropRepeats } }
     @Published var showFPSOverlay = true { didSet { engine.showFPSOverlay = showFPSOverlay } }
+    /// Send the output to OBS through Syphon (capture card only). Applies at the next Start.
+    @Published var syphonOutput = UserDefaults.standard.object(forKey: "syphonOutput") as? Bool ?? SyphonOutput.available {
+        didSet { UserDefaults.standard.set(syphonOutput, forKey: "syphonOutput") }
+    }
 
     private let engine = FrameGenEngine()
 
@@ -102,7 +106,7 @@ final class AppModel: ObservableObject {
         engine.onStats = { [weak self] s in
             self?.stats = s
             if let logPath {
-                let line = "in \(String(format: "%.1f", s.inputFPS)) unique \(String(format: "%.1f", s.uniqueFPS)) out \(String(format: "%.1f", s.outputFPS)) interp \(String(format: "%.1f", s.interpolationMs))ms \(s.resolution) \(s.displayHz)Hz ticks \(s.refreshes) gen \(s.generated) missed \(s.missedRefreshes) drawableWait \(String(format: "%.1f", s.drawableWaitMs))ms latency \(String(format: "%.1f", s.latencyMs))ms (delivery \(String(format: "%.1f", s.deliveryMs)) budget \(String(format: "%.1f", s.budgetMs))) \(s.backend) render \(s.renderResolution) toneMappedHDR \(s.toneMappedHDR) \(s.lastError ?? "")\n"
+                let line = "in \(String(format: "%.1f", s.inputFPS)) unique \(String(format: "%.1f", s.uniqueFPS)) out \(String(format: "%.1f", s.outputFPS)) interp \(String(format: "%.1f", s.interpolationMs))ms \(s.resolution) \(s.displayHz)Hz ticks \(s.refreshes) gen \(s.generated) missed \(s.missedRefreshes) drawableWait \(String(format: "%.1f", s.drawableWaitMs))ms latency \(String(format: "%.1f", s.latencyMs))ms (delivery \(String(format: "%.1f", s.deliveryMs)) budget \(String(format: "%.1f", s.budgetMs))) syphon \(String(format: "%.1f", s.syphonFPS)) clients \(s.syphonClients) late \(s.syphonLate) dropped \(s.syphonOutOfOrder) \(s.backend) render \(s.renderResolution) toneMappedHDR \(s.toneMappedHDR) \(s.lastError ?? "")\n"
                 Self.append(line, to: logPath)
             }
         }
@@ -189,10 +193,14 @@ final class AppModel: ObservableObject {
                 let source = try CaptureCardSource(device: card, audioDevice: audio, maxLongEdge: maxLongEdge)
                 let presenter = Presenter(mode: .window, frame: Self.initialWindowFrame(width: source.width, height: source.height),
                                           title: "\(card.localizedName) — MacFrameGen")
+                var syphonFailed = false
+                if syphonOutput { syphonFailed = !presenter.startSyphon() }
                 try await engine.start(source: source, presenter: presenter, multiplier: multiplier, backend: backend)
                 if fullscreenOnStart { presenter.window.toggleFullScreen(nil) }
                 source.volume = volume
-                if source.sharedWithAnotherApp {
+                if syphonFailed {
+                    message = "Could not start the Syphon output to OBS. Capture the MacFrameGen window in OBS instead."
+                } else if source.sharedWithAnotherApp {
                     message = "Another app (OBS?) is also using \(card.localizedName), so its current format is kept: \(source.formatDescription). For best results the card should run at 1080p60."
                 }
 
@@ -274,6 +282,10 @@ struct ContentView: View {
                 Toggle("Generate frames (⌘G to compare on/off)", isOn: $model.interpolationEnabled)
                 Toggle("Show FPS on the output (⌘F)", isOn: $model.showFPSOverlay)
                 Toggle("Drop repeated frames (needed for 30 fps games on a 60 fps card)", isOn: $model.dropRepeats)
+                if model.sourceKind == .captureCard && SyphonOutput.available {
+                    Toggle("Send to OBS via Syphon (add a Syphon Client source; no window capture)", isOn: $model.syphonOutput)
+                        .disabled(model.running)
+                }
                 if model.sourceKind == .captureCard {
                     Slider(value: $model.volume, in: 0...1) { Text("Game volume") }
                 }
@@ -339,6 +351,9 @@ struct ContentView: View {
         return VStack(alignment: .leading, spacing: 4) {
             Text("Input \(Int(s.inputFPS.rounded())) fps · game \(Int(s.uniqueFPS.rounded())) fps → output **\(Int(s.outputFPS.rounded())) fps**")
             Text("Capture → screen **\(Int(s.latencyMs.rounded())) ms** · \(s.backend) \(String(format: "%.1f", s.interpolationMs)) ms")
+            if s.syphonClients || s.syphonFPS > 0 {
+                Text("Syphon → OBS **\(Int(s.syphonFPS.rounded())) fps**\(s.syphonClients ? "" : " (no client)")")
+            }
             Text("Output \(s.resolution) · game renders \(s.renderResolution.isEmpty ? "…" : (s.renderResolution.first?.isNumber == true ? "≈" + s.renderResolution : s.renderResolution)) · display \(s.displayHz) Hz")
                 .foregroundStyle(.secondary)
             if let err = s.lastError { Text(err).foregroundStyle(.orange) }
