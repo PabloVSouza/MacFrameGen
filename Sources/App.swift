@@ -195,7 +195,12 @@ final class AppModel: ObservableObject {
                                           title: "\(card.localizedName) — MacFrameGen")
                 var syphonFailed = false
                 if syphonOutput { syphonFailed = !presenter.startSyphon() }
-                try await engine.start(source: source, presenter: presenter, multiplier: multiplier, backend: backend)
+                do {
+                    try await engine.start(source: source, presenter: presenter, multiplier: multiplier, backend: backend)
+                } catch {
+                    presenter.close()   // engine.start may fail before it owns the presenter: stop Syphon too
+                    throw error
+                }
                 if fullscreenOnStart { presenter.window.toggleFullScreen(nil) }
                 source.volume = volume
                 if syphonFailed {

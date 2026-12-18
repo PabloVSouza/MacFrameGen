@@ -43,7 +43,7 @@ final class SyphonOutput: @unchecked Sendable {
                                                             mipmapped: false)
         desc.usage = [.shaderWrite, .shaderRead]
         desc.storageMode = .private
-        // The initializer is non-failable in Swift but returns nil on failure (Objective-C); check it the way Tweencap does.
+        // The initializer is non-failable in Swift but returns nil on failure (Objective-C), so check it.
         let made: SyphonMetalServer? = SyphonMetalServer(name: name, device: device, options: nil)
         guard let target = device.makeTexture(descriptor: desc), let server = made else { return nil }
         self.device = device
@@ -108,7 +108,7 @@ final class SyphonOutput: @unchecked Sendable {
             }
             if !lock.withLock({ running }) { break }
             if let due { publish(due.buffer) }
-            // Sleep until the next frame is due, precisely (mach_wait_until, as Tweencap does), at most
+            // Sleep until the next frame is due, precisely (mach_wait_until), at most
             // 2 ms so newly queued frames are picked up quickly.
             let target = min(max(nextTime ?? .infinity, CACurrentMediaTime() + 0.0003), CACurrentMediaTime() + 0.002)
             mach_wait_until(UInt64(target * Self.ticksPerSecond))
@@ -130,7 +130,7 @@ final class SyphonOutput: @unchecked Sendable {
         enc.dispatchThreads(MTLSize(width: target.width, height: target.height, depth: 1),
                             threadsPerThreadgroup: MTLSize(width: pso.threadExecutionWidth, height: 8, depth: 1))
         enc.endEncoding()
-        // Syphon expects the picture bottom-up (OpenGL order): the shader flips it, as Tweencap does.
+        // Syphon expects the picture bottom-up (OpenGL order): the shader flips it.
         server.publishFrameTexture(target, on: cb, imageRegion: NSRect(x: 0, y: 0, width: target.width, height: target.height),
                                    flipped: false)
         let keep = (buffer, cvTex)

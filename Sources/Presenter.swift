@@ -145,8 +145,8 @@ final class Presenter: NSObject, NSWindowDelegate {
         window.orderOut(nil)
         lock.withLock { queue.removeAll() }
         onScreen = nil
+        // Stopped but kept: the capture queue may still be in enqueue, which reads `syphon`.
         syphon?.stop()
-        syphon = nil
     }
 
     /// Text for the corner readout; nil hides it.
