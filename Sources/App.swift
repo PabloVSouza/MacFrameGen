@@ -140,11 +140,9 @@ final class AppModel: ObservableObject {
         cards = CaptureCardSource.videoDevices()
         audioInputs = CaptureCardSource.audioDevices()
         if !cards.contains(where: { $0.uniqueID == cardID }) {
-            // The card chosen last time first (a virtual camera such as OBS's was picked otherwise).
-            let saved = UserDefaults.standard.string(forKey: "cardID")
-            let card = cards.first { $0.uniqueID == saved }
-                ?? cards.first { $0.localizedName.localizedCaseInsensitiveContains("capture") } ?? cards.first
-            cardID = card?.uniqueID ?? ""
+            cardID = DeviceChoice.automatic(devices: cards.map { ($0.uniqueID, $0.localizedName) },
+                                            saved: UserDefaults.standard.string(forKey: "cardID")) ?? ""
+            let card = cards.first { $0.uniqueID == cardID }
             audioID = card.flatMap(CaptureCardSource.matchingAudio(for:))?.uniqueID ?? ""
         }
     }
@@ -197,7 +195,9 @@ final class AppModel: ObservableObject {
             switch sourceKind {
             case .captureCard:
                 guard let card = cards.first(where: { $0.uniqueID == cardID }) else {
-                    message = "No capture card found. Plug it in and press Refresh."; return
+                    message = cards.isEmpty ? "No capture card found. Plug it in and press Refresh."
+                        : "No capture card selected. Plug it in and press Refresh, or choose it under Device."
+                    return
                 }
                 let audio = audioInputs.first { $0.uniqueID == audioID }
                 let source = try CaptureCardSource(device: card, audioDevice: audio, maxLongEdge: maxLongEdge)
@@ -334,7 +334,7 @@ struct ContentView: View {
         Form {
             HStack {
                 Picker("Device", selection: Binding(get: { model.cardID }, set: { model.selectCard($0) })) {
-                    if model.cards.isEmpty { Text("No capture devices").tag("") }
+                    if model.cards.isEmpty { Text("No capture devices").tag("") } else if model.cardID.isEmpty { Text("Choose a device").tag("") }
                     ForEach(model.cards, id: \.uniqueID) { Text($0.localizedName).tag($0.uniqueID) }
                 }
                 .onChange(of: model.cardID) { model.cardChanged() }

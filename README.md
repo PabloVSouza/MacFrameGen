@@ -126,6 +126,7 @@ keeps whatever format OBS set.
 | `MetalInterpolator.swift` | The GPU frame generator (below), plus YUV → RGB conversion and the HDR fix. |
 | `Interpolator.swift` | The Apple ML backend and the shared `FrameInterpolating` protocol. |
 | `Presenter.swift` | A CAMetalLayer (3 drawables) driven by a display link on its own thread. Shows one frame per refresh, oldest first, and measures latency. |
+| `DeviceChoice.swift` | Which capture card to select at launch; never a webcam by itself. |
 | `ResolutionDetector.swift` | Render-resolution estimate. |
 | `App.swift` | SwiftUI control window and menu-bar controls. |
 

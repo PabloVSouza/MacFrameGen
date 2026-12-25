@@ -76,6 +76,14 @@ for seed: UInt64 in 1...6 { detector.add(buffer(texture(width: W, height: H, see
 let est2 = detector.estimateAccumulated()
 check(est2.width == nil, "resolution: native 1080p", "detected width \(est2.width.map(String.init) ?? "none")")
 
+// The app must never select a webcam by itself.
+let webcam = (id: "cam", name: "LG UltraFine Display Camera"), neo = (id: "neo", name: "Elgato Game Capture Neo")
+let other = (id: "usb", name: "USB Video"), logi = (id: "logi", name: "Logi Capture")
+check(DeviceChoice.automatic(devices: [webcam, other, logi], saved: nil) == nil, "device choice: no known card", "nothing selected")
+check(DeviceChoice.automatic(devices: [webcam], saved: "neo") == nil, "device choice: saved card unplugged", "nothing selected")
+check(DeviceChoice.automatic(devices: [webcam, neo], saved: nil) == "neo", "device choice: card and webcam", "card selected")
+check(DeviceChoice.automatic(devices: [neo, other], saved: "usb") == "usb", "device choice: saved card", "saved card selected")
+
 // GPU checks.
 if MTLCreateSystemDefaultDevice() == nil {
     print("SKIP  GPU checks: no Metal device")
