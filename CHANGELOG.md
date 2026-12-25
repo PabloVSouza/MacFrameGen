@@ -11,6 +11,11 @@ All notable changes to MacFrameGen are listed here. The format follows
 - Colours on Display P3 screens (recent MacBooks, iMac, Studio Display): the output window is now
   tagged sRGB, the colour space of console video, so the picture no longer looks oversaturated.
 
+### Changed
+
+- The capture card you choose is remembered. If it isn't plugged in, MacFrameGen picks one as before
+  (previously a virtual camera such as OBS's could be picked at every launch).
+
 ## [0.2.0] - 2026-11-25
 
 ### Added
