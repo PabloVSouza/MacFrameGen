@@ -16,6 +16,15 @@ All notable changes to MacFrameGen are listed here. The format follows
 - The capture card you choose is remembered. If it isn't plugged in, MacFrameGen picks one as before
   (previously a virtual camera such as OBS's could be picked at every launch).
 
+### Added
+
+- Output to OBS through Syphon: turn on **Send to OBS via Syphon** and add a **Syphon Client** source
+  (server "MacFrameGen") instead of a window capture. Each frame is handed to OBS at its display time,
+  so recordings have far fewer repeated frames (2.6 % against about 10 %) and the card's colours.
+  The readout and `--log` show the frame rate sent to OBS.
+- `scripts/fetch-syphon.sh` builds Syphon.framework from source at a pinned commit; `build.sh` embeds
+  it when present and builds without the Syphon output otherwise.
+
 ## [0.2.0] - 2026-11-25
 
 ### Added

@@ -39,8 +39,8 @@ on the GPU. It shows them in step with your display.
   game's estimated **render resolution**.
 - **Console HDR fix**: corrects the dark, dull picture the card produces when the console
   outputs HDR (see below).
-- **Records and streams**: the output window can be captured by OBS, QuickTime or ⌘⇧5, and the
-  app shares the card with OBS when both are open.
+- **Records and streams**: sends the output straight to OBS through Syphon, or the output window
+  can be captured by OBS, QuickTime or ⌘⇧5. The app shares the card with OBS when both are open.
 - **Keeps the Mac awake** while running: no dimming, screen saver or sleep mid-game.
 - **Game window mode**: smooths a game running on the Mac itself, as a click-through overlay.
 
@@ -70,6 +70,15 @@ The first start asks for Camera access (to read the capture card) and Microphone
 its audio). Game window mode also needs Screen Recording access. The app is ad-hoc signed with a
 fixed identity (`local.macframegen`), so permissions survive rebuilds.
 
+To include the Syphon output to OBS, build Syphon first. It needs Xcode (not only the Command Line
+Tools); `build.sh` uses `build/Syphon` (or `SYPHON_DIR`) when it's there and builds without the
+Syphon output otherwise:
+
+```bash
+./scripts/fetch-syphon.sh   # Syphon-Framework at a pinned commit → build/Syphon/Syphon.framework
+./build.sh
+```
+
 Every CI run also uploads a built `MacFrameGen.zip` as an artifact.
 
 ## Using it with a capture card
@@ -96,9 +105,17 @@ generation included: the in-between frame needs the next real frame.
 
 ### Recording or streaming with OBS
 
-Add a **macOS Screen Capture** source set to **Window → MacFrameGen** (the output window). The
-Elgato source can stay in OBS: macOS lets both apps read the card, and MacFrameGen keeps whatever
-format OBS set. Hide the readout with ⌘F before recording.
+Turn on **Send to OBS via Syphon** before pressing Start, then add a **Syphon Client** source in OBS
+and pick the server **MacFrameGen**. OBS gets each frame directly, at 1920×1080, even when the
+output window is covered or minimised. The readout's "Syphon → OBS" line shows the frame rate OBS
+receives. Measured on 30 s OBS recordings of a 30 fps game (M1 Pro, 1080p60 card): 2.6 % repeated
+frames with Syphon, against about 10 % with window capture, and colours identical to the card.
+
+Without Syphon, add a **macOS Screen Capture** source set to **Window → MacFrameGen** (the output
+window), and hide the readout with ⌘F before recording.
+
+Either way the Elgato source can stay in OBS: macOS lets both apps read the card, and MacFrameGen
+keeps whatever format OBS set.
 
 ## How it works
 
@@ -149,6 +166,7 @@ an upscaler that hides the traces (FSR 2, DLSS, strong sharpening).
 ./build.sh            # build build/MacFrameGen.app
 ./scripts/test.sh     # self-tests: resolution detector, frame generation, HDR curve
 ./scripts/bench.sh    # compile the benchmarks (run them on recorded frames, see below)
+./scripts/fetch-syphon.sh       # build Syphon.framework for the OBS output (once)
 swift scripts/make-icon.swift   # regenerate Assets/AppIcon.icns
 ```
 
