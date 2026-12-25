@@ -69,6 +69,9 @@ final class Presenter: NSObject, NSWindowDelegate {
         let layer = view.metalLayer
         layer.device = device
         layer.pixelFormat = .bgra8Unorm
+        // Console video uses BT.709 primaries, the same as sRGB. Untagged, the layer's values went to
+        // the display as is, so on a Display P3 screen the picture looked oversaturated.
+        layer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
         layer.framebufferOnly = false        // written by a compute shader
         // 3, not 2: in full screen the display keeps a drawable until its refresh is over, and with
         // only 2 the next one wasn't free in time (measured 15–23 ms waits → missed refreshes). We
